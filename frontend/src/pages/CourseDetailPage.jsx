@@ -41,6 +41,36 @@ export default function CourseDetailPage() {
   const [subLoading, setSubLoading] = useState(false);
   const [message, setMessage] = useState('');
 
+  // Create Quiz modal state
+  const emptyQuestion = () => ({
+    question_text: '',
+    marks: 1,
+    correctIndex: 0,
+    options: ['', '', '', ''],
+  });
+  const [showCreateQuizModal, setShowCreateQuizModal] = useState(false);
+  const [quizTitle, setQuizTitle] = useState('');
+  const [quizDesc, setQuizDesc] = useState('');
+  const [quizTimeLimit, setQuizTimeLimit] = useState(15);
+  const [quizPassingMarks, setQuizPassingMarks] = useState(1);
+  const [quizMaxAttempts, setQuizMaxAttempts] = useState(2);
+  const [quizQuestions, setQuizQuestions] = useState([emptyQuestion()]);
+  const [quizCreateLoading, setQuizCreateLoading] = useState(false);
+
+  // Create Assignment modal state
+  const [showCreateAssignmentModal, setShowCreateAssignmentModal] = useState(false);
+  const [assignTitle, setAssignTitle] = useState('');
+  const [assignDesc, setAssignDesc] = useState('');
+  const [assignDeadline, setAssignDeadline] = useState('');
+  const [assignTotalMarks, setAssignTotalMarks] = useState(100);
+  const [assignCreateLoading, setAssignCreateLoading] = useState(false);
+
+  // Instructor Grading modal state
+  const [gradingAssignment, setGradingAssignment] = useState(null);
+  const [submissionsList, setSubmissionsList] = useState([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(false);
+  const [gradeInputs, setGradeInputs] = useState({});
+
   const fetchCourseData = async () => {
     setLoading(true);
     try {
@@ -175,6 +205,108 @@ export default function CourseDetailPage() {
       alert(err.message || 'Submission failed');
     } finally {
       setSubLoading(false);
+    }
+  };
+
+  const handleCreateQuiz = async (e) => {
+    e.preventDefault();
+    setQuizCreateLoading(true);
+    try {
+      const formattedQuestions = quizQuestions.map((q) => ({
+        question_text: q.question_text,
+        marks: Number(q.marks) || 1,
+        options: q.options.map((optText, idx) => ({
+          option_text: optText,
+          is_correct: idx === q.correctIndex,
+        })),
+      }));
+      await api.post('/quizzes', {
+        course_id: Number(id),
+        title: quizTitle,
+        description: quizDesc,
+        time_limit_minutes: Number(quizTimeLimit) || 15,
+        passing_marks: Number(quizPassingMarks) || 1,
+        max_attempts: Number(quizMaxAttempts) || 1,
+        questions: formattedQuestions,
+      });
+      setMessage('Quiz created successfully!');
+      setShowCreateQuizModal(false);
+      setQuizTitle('');
+      setQuizDesc('');
+      setQuizQuestions([emptyQuestion()]);
+      fetchCourseData();
+      setTimeout(() => setMessage(''), 3000);
+    } catch (err) {
+      alert(err.message || 'Failed to create quiz');
+    } finally {
+      setQuizCreateLoading(false);
+    }
+  };
+
+  const handleCreateAssignment = async (e) => {
+    e.preventDefault();
+    setAssignCreateLoading(true);
+    try {
+      await api.post('/assignments', {
+        course_id: Number(id),
+        title: assignTitle,
+        description: assignDesc,
+        deadline: assignDeadline,
+        total_marks: Number(assignTotalMarks) || 100,
+      });
+      setMessage('Assignment created successfully!');
+      setShowCreateAssignmentModal(false);
+      setAssignTitle('');
+      setAssignDesc('');
+      setAssignDeadline('');
+      setAssignTotalMarks(100);
+      fetchCourseData();
+      setTimeout(() => setMessage(''), 3000);
+    } catch (err) {
+      alert(err.message || 'Failed to create assignment');
+    } finally {
+      setAssignCreateLoading(false);
+    }
+  };
+
+  const handleOpenSubmissions = async (assignment) => {
+    setGradingAssignment(assignment);
+    setSubmissionsLoading(true);
+    try {
+      const res = await api.get(`/assignments/${assignment.id}/submissions`);
+      const list = res.data || [];
+      setSubmissionsList(list);
+      const initial = {};
+      list.forEach((s) => {
+        initial[s.id] = {
+          grade: s.grade !== null && s.grade !== undefined ? String(s.grade) : '',
+          feedback: s.feedback || '',
+        };
+      });
+      setGradeInputs(initial);
+    } catch (err) {
+      alert(err.message || 'Failed to load submissions');
+    } finally {
+      setSubmissionsLoading(false);
+    }
+  };
+
+  const handleGradeSubmission = async (submissionId) => {
+    const entry = gradeInputs[submissionId];
+    if (!entry || entry.grade === '') {
+      alert('Please enter a numeric grade');
+      return;
+    }
+    try {
+      await api.post(`/assignments/submissions/${submissionId}/grade`, {
+        grade: Number(entry.grade),
+        feedback: entry.feedback || '',
+      });
+      setMessage('Submission graded successfully!');
+      handleOpenSubmissions(gradingAssignment);
+      setTimeout(() => setMessage(''), 3000);
+    } catch (err) {
+      alert(err.message || 'Failed to grade submission');
     }
   };
 
@@ -441,7 +573,18 @@ export default function CourseDetailPage() {
 
       {/* TAB 2: Quizzes */}
       {activeTab === 'quizzes' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          {isInstructor && (
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowCreateQuizModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
+              >
+                <Plus className="w-4 h-4" /> Create New Quiz
+              </button>
+            </div>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {quizzes.length === 0 ? (
             <div className="col-span-2 bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500 text-xs">
               No quizzes published yet.
@@ -503,12 +646,23 @@ export default function CourseDetailPage() {
               </div>
             ))
           )}
+          </div>
         </div>
       )}
 
       {/* TAB 3: Assignments */}
       {activeTab === 'assignments' && (
         <div className="space-y-4">
+          {isInstructor && (
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowCreateAssignmentModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
+              >
+                <Plus className="w-4 h-4" /> Create New Assignment
+              </button>
+            </div>
+          )}
           {assignments.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500 text-xs">
               No assignments posted yet.
@@ -577,6 +731,16 @@ export default function CourseDetailPage() {
                   >
                     <Send className="w-3.5 h-3.5" />
                     {a.submission ? 'Update Submission' : 'Submit Solution'}
+                  </button>
+                )}
+
+                {isInstructor && (
+                  <button
+                    onClick={() => handleOpenSubmissions(a)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition"
+                  >
+                    <FileCheck className="w-3.5 h-3.5 text-indigo-600" />
+                    View & Grade Submissions
                   </button>
                 )}
               </div>
@@ -915,6 +1079,334 @@ export default function CourseDetailPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create Quiz Modal */}
+      {showCreateQuizModal && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 className="font-bold text-lg text-slate-900">Create Timed MCQ Quiz</h3>
+            <form onSubmit={handleCreateQuiz} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-xs font-semibold text-slate-700">Quiz Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={quizTitle}
+                    onChange={(e) => setQuizTitle(e.target.value)}
+                    placeholder="e.g. Module 1 Assessment"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-xs font-semibold text-slate-700">Description</label>
+                  <input
+                    type="text"
+                    value={quizDesc}
+                    onChange={(e) => setQuizDesc(e.target.value)}
+                    placeholder="Brief instructions for students..."
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Time Limit (mins)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={quizTimeLimit}
+                    onChange={(e) => setQuizTimeLimit(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">Pass Marks</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={quizPassingMarks}
+                      onChange={(e) => setQuizPassingMarks(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">Max Attempts</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={quizMaxAttempts}
+                      onChange={(e) => setQuizMaxAttempts(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-slate-200 pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">MCQ Questions ({quizQuestions.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuizQuestions([...quizQuestions, emptyQuestion()])}
+                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Question
+                  </button>
+                </div>
+
+                {quizQuestions.map((q, qIdx) => (
+                  <div key={qIdx} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-700">Question {qIdx + 1}</span>
+                      <div className="flex items-center gap-2">
+                        <label className="text-[11px] text-slate-500">Marks:</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={q.marks}
+                          onChange={(e) => {
+                            const updated = [...quizQuestions];
+                            updated[qIdx].marks = e.target.value;
+                            setQuizQuestions(updated);
+                          }}
+                          className="w-14 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs"
+                        />
+                        {quizQuestions.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== qIdx))}
+                            className="text-[11px] text-rose-600 font-semibold hover:underline"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      required
+                      value={q.question_text}
+                      onChange={(e) => {
+                        const updated = [...quizQuestions];
+                        updated[qIdx].question_text = e.target.value;
+                        setQuizQuestions(updated);
+                      }}
+                      placeholder="Enter question text..."
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {q.options.map((opt, optIdx) => (
+                        <div key={optIdx} className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+                          <input
+                            type="radio"
+                            name={`correct-${qIdx}`}
+                            checked={q.correctIndex === optIdx}
+                            onChange={() => {
+                              const updated = [...quizQuestions];
+                              updated[qIdx].correctIndex = optIdx;
+                              setQuizQuestions(updated);
+                            }}
+                            title="Mark as correct answer"
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={opt}
+                            onChange={(e) => {
+                              const updated = [...quizQuestions];
+                              updated[qIdx].options[optIdx] = e.target.value;
+                              setQuizQuestions(updated);
+                            }}
+                            placeholder={`Option ${optIdx + 1}`}
+                            className="w-full text-xs focus:outline-none"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateQuizModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={quizCreateLoading}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow disabled:opacity-50"
+                >
+                  {quizCreateLoading ? 'Creating...' : 'Create Quiz'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create Assignment Modal */}
+      {showCreateAssignmentModal && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 className="font-bold text-lg text-slate-900">Create New Assignment</h3>
+            <form onSubmit={handleCreateAssignment} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Assignment Title</label>
+                <input
+                  type="text"
+                  required
+                  value={assignTitle}
+                  onChange={(e) => setAssignTitle(e.target.value)}
+                  placeholder="e.g. Build a REST API Service"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Instructions / Description</label>
+                <textarea
+                  rows="3"
+                  required
+                  value={assignDesc}
+                  onChange={(e) => setAssignDesc(e.target.value)}
+                  placeholder="Describe deliverables and grading criteria..."
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                ></textarea>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Deadline</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={assignDeadline}
+                    onChange={(e) => setAssignDeadline(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Total Marks</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={assignTotalMarks}
+                    onChange={(e) => setAssignTotalMarks(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateAssignmentModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={assignCreateLoading}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow disabled:opacity-50"
+                >
+                  {assignCreateLoading ? 'Saving...' : 'Create Assignment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Instructor View & Grade Submissions Modal */}
+      {gradingAssignment && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-lg text-slate-900">Submissions: {gradingAssignment.title}</h3>
+                <p className="text-xs text-slate-500">Max Marks: {gradingAssignment.total_marks}</p>
+              </div>
+              <button
+                onClick={() => setGradingAssignment(null)}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
+
+            {submissionsLoading ? (
+              <p className="text-xs text-slate-500 py-8 text-center">Loading student submissions...</p>
+            ) : submissionsList.length === 0 ? (
+              <p className="text-xs text-slate-500 py-8 text-center">No student submissions yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {submissionsList.map((s) => (
+                  <div key={s.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-900">
+                        {s.student_name || `Student #${s.student_id}`}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full font-semibold ${
+                        s.state === 'GRADED' ? 'bg-emerald-100 text-emerald-700' :
+                        s.state === 'LATE' ? 'bg-amber-100 text-amber-700' :
+                        'bg-blue-100 text-blue-700'
+                      }`}>
+                        {s.state}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono bg-white p-2.5 rounded-xl border border-slate-200 break-all">
+                      {s.content}
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="number"
+                        min="0"
+                        max={gradingAssignment.total_marks}
+                        placeholder="Grade"
+                        value={gradeInputs[s.id]?.grade ?? ''}
+                        onChange={(e) =>
+                          setGradeInputs({
+                            ...gradeInputs,
+                            [s.id]: { ...gradeInputs[s.id], grade: e.target.value },
+                          })
+                        }
+                        className="w-24 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Feedback comment..."
+                        value={gradeInputs[s.id]?.feedback ?? ''}
+                        onChange={(e) =>
+                          setGradeInputs({
+                            ...gradeInputs,
+                            [s.id]: { ...gradeInputs[s.id], feedback: e.target.value },
+                          })
+                        }
+                        className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleGradeSubmission(s.id)}
+                        className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                      >
+                        Save Grade
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
