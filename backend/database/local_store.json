@@ -919,13 +919,13 @@
       "student_id": 4,
       "submission_type": "LINK",
       "content": "https://github.com/alice/assignment-solution",
-      "submitted_at": "2026-11-19T10:23:53.083Z",
-      "state": "SUBMITTED",
+      "submitted_at": "2026-12-08T18:10:45.802Z",
+      "state": "LATE",
       "grade": null,
       "feedback": null,
       "graded_by": null,
       "graded_at": null,
-      "updated_at": "2026-11-19T10:23:53.083Z"
+      "updated_at": "2026-12-08T18:10:45.802Z"
     },
     {
       "id": 2,
