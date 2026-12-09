@@ -267,27 +267,63 @@ export default function QuizTakePage() {
               <div className="space-y-2 pl-9">
                 {q.options?.map((opt) => {
                   const isSelected = selectedAnswers[q.id] === opt.id;
+                  const isCorrectOpt = Boolean(evalItem && Number(evalItem.correct_option_id) === Number(opt.id));
+                  const isWrongSelected = Boolean(evaluation && isSelected && !isCorrectOpt);
+
+                  let optStyle = 'border-slate-200 hover:bg-slate-50 text-slate-700';
+                  if (evaluation) {
+                    if (isCorrectOpt) {
+                      optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                    } else if (isWrongSelected) {
+                      optStyle = 'border-rose-400 bg-rose-50 text-rose-900 font-semibold';
+                    } else {
+                      optStyle = 'border-slate-200 bg-white text-slate-500 opacity-80';
+                    }
+                  } else if (isSelected) {
+                    optStyle = 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold';
+                  }
+
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       disabled={Boolean(evaluation)}
                       onClick={() => handleSelectOption(q.id, opt.id)}
-                      className={`w-full text-left p-3 rounded-xl border text-xs font-medium flex items-center justify-between transition ${
-                        isSelected
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold'
-                          : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
+                      className={`w-full text-left p-3 rounded-xl border text-xs font-medium flex items-center justify-between transition ${optStyle}`}
                     >
                       <span>{opt.option_text}</span>
-                      <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                        isSelected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'
-                      }`}>
-                        {isSelected && <Check className="w-3 h-3" />}
+                      <div className="flex items-center gap-2">
+                        {evaluation && isCorrectOpt && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                            Correct Answer
+                          </span>
+                        )}
+                        {evaluation && isWrongSelected && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                            Your Answer
+                          </span>
+                        )}
+                        <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                          isCorrectOpt
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : isWrongSelected
+                            ? 'border-rose-500 bg-rose-500 text-white'
+                            : isSelected
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-slate-300'
+                        }`}>
+                          {(isSelected || isCorrectOpt) && <Check className="w-3 h-3" />}
+                        </div>
                       </div>
                     </button>
                   );
                 })}
+
+                {evalItem && !evalItem.is_correct && evalItem.correct_option_text && (
+                  <p className="text-[11px] text-emerald-700 font-semibold pt-1">
+                    Correct Answer: {evalItem.correct_option_text}
+                  </p>
+                )}
               </div>
             </div>
           );

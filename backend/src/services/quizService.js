@@ -22,7 +22,7 @@ const getCourseQuizzes = async (courseId, studentId = null) => {
       ...quiz,
       attempts_taken: studentAttempts.length,
       latest_attempt: latestAttempt,
-      can_attempt: studentAttempts.length < (quiz.max_attempts || 1),
+      can_attempt: true,
     };
   });
 };
@@ -128,13 +128,6 @@ const startAttempt = async (quizId, studentId) => {
     (a) => Number(a.quiz_id) === Number(quizId) && Number(a.student_id) === Number(studentId)
   );
 
-  if (pastAttempts.length >= quiz.max_attempts) {
-    throw new AppError(
-      `Maximum attempt limit (${quiz.max_attempts}) reached for this quiz.`,
-      400
-    );
-  }
-
   // Check if an existing attempt is currently IN_PROGRESS
   const inProgressAttempt = pastAttempts.find((a) => a.state === 'IN_PROGRESS');
   if (inProgressAttempt) {
@@ -194,16 +187,14 @@ const submitAttempt = async (attemptId, studentId, answers = [], isAutoExpired =
 
     let isCorrect = false;
     let marksAwarded = 0;
+    const correctOption = options.find(
+      (opt) => Number(opt.question_id) === Number(q.id) && opt.is_correct
+    );
 
-    if (selectedOptionId) {
-      const correctOption = options.find(
-        (opt) => Number(opt.question_id) === Number(q.id) && opt.is_correct
-      );
-      if (correctOption && Number(correctOption.id) === Number(selectedOptionId)) {
-        isCorrect = true;
-        marksAwarded = Number(q.marks);
-        totalScore += marksAwarded;
-      }
+    if (selectedOptionId && correctOption && Number(correctOption.id) === Number(selectedOptionId)) {
+      isCorrect = true;
+      marksAwarded = Number(q.marks);
+      totalScore += marksAwarded;
     }
 
     // Save to attempt_answers
@@ -219,6 +210,8 @@ const submitAttempt = async (attemptId, studentId, answers = [], isAutoExpired =
       question_id: q.id,
       question_text: q.question_text,
       selected_option_id: selectedOptionId,
+      correct_option_id: correctOption ? correctOption.id : null,
+      correct_option_text: correctOption ? correctOption.option_text : null,
       is_correct: isCorrect,
       marks_awarded: marksAwarded,
       marks_possible: q.marks,
