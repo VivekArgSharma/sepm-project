@@ -330,7 +330,9 @@ export default function CourseDetailPage() {
     );
   }
 
-  const isInstructor = user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN';
+  const isInstructor =
+    user?.role === 'ADMIN' ||
+    (user?.role === 'INSTRUCTOR' && Number(course.instructor_id) === Number(user.id));
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto">

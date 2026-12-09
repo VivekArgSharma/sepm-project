@@ -81,6 +81,16 @@ const createQuiz = async (quizData, userId, role) => {
     throw new AppError('Course ID and quiz title are required', 400);
   }
 
+  const courses = dataStore.getTable('courses');
+  const course = courses.find((c) => Number(c.id) === Number(course_id));
+  if (!course) {
+    throw new AppError('Course not found', 404);
+  }
+
+  if (role !== 'ADMIN' && Number(course.instructor_id) !== Number(userId)) {
+    throw new AppError('Unauthorized: You can only create quizzes for your own courses', 403);
+  }
+
   // Calculate total marks from questions
   let calculatedTotal = 0;
   questions.forEach((q) => {

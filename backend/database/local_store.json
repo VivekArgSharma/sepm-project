@@ -395,6 +395,26 @@
       "completed_at": "2026-12-09T13:33:23.180Z",
       "created_at": "2026-12-09T13:14:59.314Z",
       "updated_at": "2026-12-09T13:33:23.180Z"
+    },
+    {
+      "id": 9,
+      "student_id": 4,
+      "course_id": 2,
+      "material_id": 6,
+      "completed": true,
+      "completed_at": "2026-12-09T16:31:55.378Z",
+      "created_at": "2026-12-09T16:31:55.378Z",
+      "updated_at": "2026-12-09T16:31:55.378Z"
+    },
+    {
+      "id": 10,
+      "student_id": 4,
+      "course_id": 2,
+      "material_id": 7,
+      "completed": true,
+      "completed_at": "2026-12-09T16:46:07.883Z",
+      "created_at": "2026-12-09T16:46:07.883Z",
+      "updated_at": "2026-12-09T16:46:07.883Z"
     }
   ],
   "quizzes": [
@@ -1115,6 +1135,42 @@
       "state": "EVALUATED",
       "created_at": "2026-12-09T13:33:27.065Z",
       "updated_at": "2026-12-09T13:33:30.163Z"
+    },
+    {
+      "id": 11,
+      "quiz_id": 5,
+      "student_id": 4,
+      "attempt_number": 1,
+      "start_time": "2026-12-09T16:32:01.168Z",
+      "submit_time": "2026-12-09T16:32:03.546Z",
+      "score": 1,
+      "state": "EVALUATED",
+      "created_at": "2026-12-09T16:32:01.168Z",
+      "updated_at": "2026-12-09T16:32:03.546Z"
+    },
+    {
+      "id": 12,
+      "quiz_id": 5,
+      "student_id": 4,
+      "attempt_number": 2,
+      "start_time": "2026-12-09T16:46:12.465Z",
+      "submit_time": "2026-12-09T16:46:14.603Z",
+      "score": 0,
+      "state": "EVALUATED",
+      "created_at": "2026-12-09T16:46:12.465Z",
+      "updated_at": "2026-12-09T16:46:14.604Z"
+    },
+    {
+      "id": 13,
+      "quiz_id": 1,
+      "student_id": 7,
+      "attempt_number": 5,
+      "start_time": "2026-12-09T19:37:12.899Z",
+      "submit_time": "2026-12-09T19:37:12.920Z",
+      "score": 5,
+      "state": "EVALUATED",
+      "created_at": "2026-12-09T19:37:12.900Z",
+      "updated_at": "2026-12-09T19:37:12.920Z"
     }
   ],
   "attempt_answers": [
@@ -1349,6 +1405,86 @@
       "marks_awarded": 1,
       "created_at": "2026-12-09T13:33:30.163Z",
       "updated_at": "2026-12-09T13:33:30.163Z"
+    },
+    {
+      "id": 25,
+      "attempt_id": 11,
+      "question_id": 12,
+      "selected_option_id": 46,
+      "is_correct": false,
+      "marks_awarded": 0,
+      "created_at": "2026-12-09T16:32:03.545Z",
+      "updated_at": "2026-12-09T16:32:03.545Z"
+    },
+    {
+      "id": 26,
+      "attempt_id": 11,
+      "question_id": 13,
+      "selected_option_id": 50,
+      "is_correct": true,
+      "marks_awarded": 1,
+      "created_at": "2026-12-09T16:32:03.545Z",
+      "updated_at": "2026-12-09T16:32:03.545Z"
+    },
+    {
+      "id": 27,
+      "attempt_id": 12,
+      "question_id": 12,
+      "selected_option_id": 46,
+      "is_correct": false,
+      "marks_awarded": 0,
+      "created_at": "2026-12-09T16:46:14.602Z",
+      "updated_at": "2026-12-09T16:46:14.602Z"
+    },
+    {
+      "id": 28,
+      "attempt_id": 12,
+      "question_id": 13,
+      "selected_option_id": 49,
+      "is_correct": false,
+      "marks_awarded": 0,
+      "created_at": "2026-12-09T16:46:14.603Z",
+      "updated_at": "2026-12-09T16:46:14.603Z"
+    },
+    {
+      "id": 29,
+      "attempt_id": 13,
+      "question_id": 1,
+      "selected_option_id": 1,
+      "is_correct": true,
+      "marks_awarded": 2.5,
+      "created_at": "2026-12-09T19:37:12.917Z",
+      "updated_at": "2026-12-09T19:37:12.917Z"
+    },
+    {
+      "id": 30,
+      "attempt_id": 13,
+      "question_id": 2,
+      "selected_option_id": 6,
+      "is_correct": true,
+      "marks_awarded": 2.5,
+      "created_at": "2026-12-09T19:37:12.918Z",
+      "updated_at": "2026-12-09T19:37:12.918Z"
+    },
+    {
+      "id": 31,
+      "attempt_id": 13,
+      "question_id": 3,
+      "selected_option_id": null,
+      "is_correct": false,
+      "marks_awarded": 0,
+      "created_at": "2026-12-09T19:37:12.919Z",
+      "updated_at": "2026-12-09T19:37:12.919Z"
+    },
+    {
+      "id": 32,
+      "attempt_id": 13,
+      "question_id": 4,
+      "selected_option_id": null,
+      "is_correct": false,
+      "marks_awarded": 0,
+      "created_at": "2026-12-09T19:37:12.919Z",
+      "updated_at": "2026-12-09T19:37:12.919Z"
     }
   ],
   "assignments": [
@@ -1387,13 +1523,13 @@
       "student_id": 4,
       "submission_type": "LINK",
       "content": "https://github.com/alice/assignment-solution",
-      "submitted_at": "2026-12-09T13:22:22.264Z",
+      "submitted_at": "2026-12-09T19:37:12.957Z",
       "state": "LATE",
       "grade": null,
       "feedback": null,
       "graded_by": null,
       "graded_at": null,
-      "updated_at": "2026-12-09T13:22:22.264Z"
+      "updated_at": "2026-12-09T19:37:12.957Z"
     },
     {
       "id": 2,
